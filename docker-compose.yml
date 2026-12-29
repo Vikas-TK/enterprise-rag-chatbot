@@ -65,3 +65,23 @@ services:
       retries: 5
     networks:
       - enterprise-rag-net
+
+  apisix:
+    image: apache/apisix:3.11.0-debian
+    container_name: enterprise-rag-apisix
+    restart: unless-stopped
+    environment:
+      APISIX_STAND_ALONE: "true"
+      JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change_me_to_long_random_string}
+    ports:
+      - "9080:9080"
+    volumes:
+      - ./config/apisix/config.yaml:/usr/local/apisix/conf/config.yaml:ro
+      - ./config/apisix/apisix.yaml:/usr/local/apisix/conf/apisix.yaml:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s http://127.0.0.1:9080 >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - enterprise-rag-net

@@ -1,0 +1,118 @@
+consumers:
+  - username: enterprise-rag-user
+    plugins:
+      jwt-auth:
+        key: "enterprise-rag-jwt"
+        secret: "${{JWT_SECRET_KEY}}"
+        algorithm: "HS256"
+
+routes:
+  - id: auth-public
+    name: auth-public-routes
+    priority: 10
+    uris:
+      - /api/auth/login
+      - /api/auth/register
+    plugins:
+      cors:
+        allow_origins: "*"
+        allow_methods: "GET,POST,PUT,DELETE,OPTIONS"
+        allow_headers: "Authorization,Content-Type"
+        max_age: 3600
+      limit-count:
+        count: 20
+        time_window: 60
+        rejected_code: 429
+        key_type: var
+        key: remote_addr
+    upstream:
+      type: roundrobin
+      nodes:
+        "auth-rbac-service:8001": 1
+
+  - id: auth-protected
+    name: auth-protected-route
+    priority: 1
+    uri: /api/auth/*
+    plugins:
+      cors:
+        allow_origins: "*"
+        allow_methods: "GET,POST,PUT,DELETE,OPTIONS"
+        allow_headers: "Authorization,Content-Type"
+        max_age: 3600
+      limit-count:
+        count: 30
+        time_window: 60
+        rejected_code: 429
+        key_type: var
+        key: remote_addr
+      jwt-auth: {}
+    upstream:
+      type: roundrobin
+      nodes:
+        "auth-rbac-service:8001": 1
+
+  - id: ingestion-pipeline
+    name: ingestion-service-route
+    uri: /api/ingest/*
+    plugins:
+      cors:
+        allow_origins: "*"
+        allow_methods: "GET,POST,PUT,DELETE,OPTIONS"
+        allow_headers: "Authorization,Content-Type"
+        max_age: 3600
+      limit-count:
+        count: 10
+        time_window: 60
+        rejected_code: 429
+        key_type: var
+        key: remote_addr
+      jwt-auth: {}
+    upstream:
+      type: roundrobin
+      nodes:
+        "ingestion-service:8002": 1
+
+  - id: rag-query-pipeline
+    name: rag-query-service-route
+    uri: /api/query/*
+    plugins:
+      cors:
+        allow_origins: "*"
+        allow_methods: "GET,POST,PUT,DELETE,OPTIONS"
+        allow_headers: "Authorization,Content-Type"
+        max_age: 3600
+      limit-count:
+        count: 30
+        time_window: 60
+        rejected_code: 429
+        key_type: var
+        key: remote_addr
+      jwt-auth: {}
+    upstream:
+      type: roundrobin
+      nodes:
+        "rag-query-service:8003": 1
+
+  - id: audit-logging
+    name: audit-logging-service-route
+    uri: /api/audit/*
+    plugins:
+      cors:
+        allow_origins: "*"
+        allow_methods: "GET,POST,PUT,DELETE,OPTIONS"
+        allow_headers: "Authorization,Content-Type"
+        max_age: 3600
+      limit-count:
+        count: 30
+        time_window: 60
+        rejected_code: 429
+        key_type: var
+        key: remote_addr
+      jwt-auth: {}
+    upstream:
+      type: roundrobin
+      nodes:
+        "audit-logging-service:8004": 1
+
+#END
