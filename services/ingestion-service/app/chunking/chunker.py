@@ -168,9 +168,7 @@ def recursive_split_text(
     if not text or not text.strip():
         return []
 
-    pending: list[tuple[str, str]] = _split_into_segments(
-        text, chunk_size, PRIORITIZED_SEPARATORS
-    )
+    pending: list[tuple[str, str]] = _split_into_segments(text, chunk_size, PRIORITIZED_SEPARATORS)
     if not pending:
         return []
 

@@ -2,7 +2,7 @@ import os
 import sys
 import uuid
 from collections.abc import Generator
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -30,10 +30,10 @@ os.environ.setdefault("MINIO_BUCKET", "rag-documents")
 os.environ.setdefault("JWT_SECRET_KEY", "test-only-jwt-secret-key-min-32-bytes")
 os.environ.setdefault("JWT_ALGORITHM", "HS256")
 
-from app.core.config import get_settings  # noqa: E402
-from app.main import app  # noqa: E402
-from app.models.database import Base, get_db  # noqa: E402
-from app.storage.minio_client import get_storage_client  # noqa: E402
+from app.core.config import get_settings
+from app.main import app
+from app.models.database import Base, get_db
+from app.storage.minio_client import get_storage_client
 
 
 @pytest.fixture(autouse=True)
@@ -98,7 +98,7 @@ def make_jwt(
 ) -> str:
     """Mint a signed test JWT matching auth-rbac-service claims."""
     settings = get_settings()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     exp = now - timedelta(minutes=5) if expired else now + timedelta(minutes=30)
     iat = exp - timedelta(minutes=10) if expired else now
     payload = {

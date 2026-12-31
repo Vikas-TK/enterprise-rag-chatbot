@@ -17,6 +17,26 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  lint-python:
+    name: Lint & Format (Ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Ruff
+        run: pip install ruff
+
+      - name: Run Ruff check & format check
+        run: |
+          ruff check services/
+          ruff format --check services/
+
   repo-and-infra-checks:
     name: Validate Docker Compose & Repo Hygiene
     runs-on: ubuntu-latest
@@ -103,6 +123,7 @@ jobs:
   ci-summary:
     name: PR Gate Check
     needs:
+      - lint-python
       - repo-and-infra-checks
       - test-auth-rbac-service
       - test-ingestion-service
@@ -111,10 +132,12 @@ jobs:
     steps:
       - name: Verify all required CI jobs succeeded
         run: |
-          if [ "${{ needs.repo-and-infra-checks.result }}" != "success" ] || \
+          if [ "${{ needs.lint-python.result }}" != "success" ] || \
+             [ "${{ needs.repo-and-infra-checks.result }}" != "success" ] || \
              [ "${{ needs.test-auth-rbac-service.result }}" != "success" ] || \
              [ "${{ needs.test-ingestion-service.result }}" != "success" ]; then
             echo "One or more required CI jobs did not succeed:"
+            echo "  lint-python: ${{ needs.lint-python.result }}"
             echo "  repo-and-infra-checks: ${{ needs.repo-and-infra-checks.result }}"
             echo "  test-auth-rbac-service: ${{ needs.test-auth-rbac-service.result }}"
             echo "  test-ingestion-service: ${{ needs.test-ingestion-service.result }}"

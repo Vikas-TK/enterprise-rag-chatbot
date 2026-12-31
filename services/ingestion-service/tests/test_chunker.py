@@ -23,7 +23,7 @@ def test_long_single_page_splits_within_ceiling_and_retains_overlap() -> None:
     for chunk in chunks:
         assert 0 < estimate_tokens(chunk) <= 500
 
-    for prev_chunk, next_chunk in zip(chunks, chunks[1:]):
+    for prev_chunk, next_chunk in zip(chunks, chunks[1:], strict=False):
         prev_tail = prev_chunk.split()[-75:]
         next_words = next_chunk.split()
         overlap_count = sum(1 for w in prev_tail if w in next_words[:90])

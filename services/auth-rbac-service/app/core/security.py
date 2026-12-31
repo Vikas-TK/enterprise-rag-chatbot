@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import jwt
@@ -34,7 +34,7 @@ def create_access_token(
 ) -> str:
     """Issue a signed JWT containing user identity and RBAC claims."""
     cfg = settings or get_settings()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     expires_at = now + timedelta(minutes=cfg.JWT_EXPIRE_MINUTES)
     payload: dict[str, Any] = {
         "sub": user_id,
