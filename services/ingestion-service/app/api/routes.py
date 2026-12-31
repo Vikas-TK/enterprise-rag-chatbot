@@ -10,7 +10,11 @@ from app.core.security import AuthenticatedUser, require_admin_user
 from app.models.database import get_db
 from app.models.document import Document
 from app.models.schemas import AllowedRole, DocumentUploadResponse
-from app.storage.minio_client import build_object_key, get_storage_client, upload_pdf_to_minio
+from app.storage.minio_client import (
+    build_object_key,
+    get_storage_client,
+    upload_pdf_to_minio,
+)
 
 router = APIRouter(prefix="/api/ingest", tags=["ingestion"])
 

@@ -23,9 +23,9 @@ os.environ.setdefault("JWT_SECRET_KEY", "test-only-jwt-secret-key-min-32-bytes")
 os.environ.setdefault("JWT_ALGORITHM", "HS256")
 os.environ.setdefault("JWT_EXPIRE_MINUTES", "60")
 
-from app.core.config import get_settings  # noqa: E402
-from app.main import app  # noqa: E402
-from app.models.database import Base, get_db  # noqa: E402
+from app.core.config import get_settings
+from app.main import app
+from app.models.database import Base, get_db
 
 
 @pytest.fixture(autouse=True)

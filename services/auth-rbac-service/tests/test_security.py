@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import jwt
 import pytest
@@ -54,7 +54,7 @@ def test_jwt_create_and_decode_claims() -> None:
 
 def test_jwt_rejects_expired_token() -> None:
     settings = _test_settings()
-    past = datetime.now(timezone.utc) - timedelta(minutes=5)
+    past = datetime.now(UTC) - timedelta(minutes=5)
     expired_token = jwt.encode(
         {
             "sub": "11111111-1111-1111-1111-111111111111",
@@ -87,8 +87,8 @@ def test_jwt_rejects_malformed_or_tampered_token() -> None:
             "email": "alice@company.com",
             "role": "admin",
             "department": "it",
-            "iat": int(datetime.now(timezone.utc).timestamp()),
-            "exp": int((datetime.now(timezone.utc) + timedelta(minutes=30)).timestamp()),
+            "iat": int(datetime.now(UTC).timestamp()),
+            "exp": int((datetime.now(UTC) + timedelta(minutes=30)).timestamp()),
         },
         "completely-different-secret-key-min-32-bytes",
         algorithm="HS256",
