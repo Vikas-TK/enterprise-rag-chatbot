@@ -1,6 +1,7 @@
 import uuid
 from pathlib import Path
 
+import redis
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
 from minio import Minio
 from sqlalchemy.orm import Session
@@ -15,6 +16,7 @@ from app.storage.minio_client import (
     get_storage_client,
     upload_pdf_to_minio,
 )
+from app.workers.queue import enqueue_ingestion_job, get_queue_redis_client
 
 router = APIRouter(prefix="/api/ingest", tags=["ingestion"])
 
@@ -63,9 +65,10 @@ async def upload_document(
     current_user: AuthenticatedUser = Depends(require_admin_user),
     db: Session = Depends(get_db),
     minio_client: Minio = Depends(get_storage_client),
+    redis_client: redis.Redis = Depends(get_queue_redis_client),
     settings: Settings = Depends(get_settings),
 ) -> DocumentUploadResponse:
-    """Upload a raw PDF to MinIO and persist a PENDING document metadata record."""
+    """Upload a raw PDF to MinIO, persist PENDING metadata, and enqueue an ingestion job."""
     clean_department = department.strip()
     if not clean_department:
         raise HTTPException(
@@ -106,6 +109,19 @@ async def upload_document(
         raise
 
     db.refresh(document)
+
+    enqueue_ingestion_job(
+        {
+            "document_id": str(document.id),
+            "minio_object_key": document.minio_object_key,
+            "doc_name": document.doc_name,
+            "department": document.department,
+            "access_role": document.access_role,
+        },
+        redis_client=redis_client,
+        settings=settings,
+    )
+
     return DocumentUploadResponse(
         document_id=document.id,
         doc_name=document.doc_name,

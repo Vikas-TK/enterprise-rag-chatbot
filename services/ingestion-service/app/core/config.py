@@ -25,6 +25,12 @@ class Settings(BaseSettings):
     MINIO_BUCKET: str = "rag-documents"
     MINIO_SECURE: bool = False
 
+    REDIS_URL: str = "redis://redis:6379/0"
+    REDIS_QUEUE_NAME: str = "ingestion_jobs"
+
+    GEMINI_API_KEY: str = ""
+    GEMINI_EMBEDDING_MODEL: str = "text-embedding-004"
+
     JWT_SECRET_KEY: str
     JWT_ALGORITHM: str = "HS256"
 

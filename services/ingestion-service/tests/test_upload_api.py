@@ -1,3 +1,4 @@
+import json
 import uuid
 from unittest.mock import MagicMock
 
@@ -19,6 +20,7 @@ def test_admin_pdf_upload_succeeds(
     client: TestClient,
     db_session: Session,
     mock_minio: MagicMock,
+    mock_redis: MagicMock,
 ) -> None:
     admin_id = str(uuid.uuid4())
     token = make_jwt(role="admin", user_id=admin_id)
@@ -49,6 +51,17 @@ def test_admin_pdf_upload_succeeds(
     assert put_kwargs["length"] == len(pdf_bytes)
     assert put_kwargs["content_type"] == "application/pdf"
     assert put_kwargs["data"].read() == pdf_bytes
+
+    mock_redis.rpush.assert_called_once()
+    queue_name, queued_raw = mock_redis.rpush.call_args.args
+    assert queue_name == "ingestion_jobs"
+    assert json.loads(queued_raw) == {
+        "document_id": body["document_id"],
+        "minio_object_key": body["minio_object_key"],
+        "doc_name": "tax_guide_2026.pdf",
+        "department": "finance",
+        "access_role": "finance",
+    }
 
     stored = db_session.scalar(
         select(Document).where(Document.id == uuid.UUID(body["document_id"]))

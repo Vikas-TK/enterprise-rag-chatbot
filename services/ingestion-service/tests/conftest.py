@@ -27,6 +27,10 @@ os.environ.setdefault("MINIO_ENDPOINT", "localhost:9000")
 os.environ.setdefault("MINIO_ACCESS_KEY", "minioadmin")
 os.environ.setdefault("MINIO_SECRET_KEY", "test-only-minio-secret")
 os.environ.setdefault("MINIO_BUCKET", "rag-documents")
+os.environ.setdefault("REDIS_URL", "redis://localhost:6379/0")
+os.environ.setdefault("REDIS_QUEUE_NAME", "ingestion_jobs")
+os.environ.setdefault("GEMINI_API_KEY", "test-only-gemini-api-key")
+os.environ.setdefault("GEMINI_EMBEDDING_MODEL", "text-embedding-004")
 os.environ.setdefault("JWT_SECRET_KEY", "test-only-jwt-secret-key-min-32-bytes")
 os.environ.setdefault("JWT_ALGORITHM", "HS256")
 
@@ -34,6 +38,7 @@ from app.core.config import get_settings
 from app.main import app
 from app.models.database import Base, get_db
 from app.storage.minio_client import get_storage_client
+from app.workers.queue import get_queue_redis_client
 
 
 @pytest.fixture(autouse=True)
@@ -71,11 +76,20 @@ def mock_minio() -> MagicMock:
 
 
 @pytest.fixture()
+def mock_redis() -> MagicMock:
+    """Provide a mock Redis client for queue enqueue assertions."""
+    client = MagicMock()
+    client.blpop.return_value = None
+    return client
+
+
+@pytest.fixture()
 def client(
     db_session: Session,
     mock_minio: MagicMock,
+    mock_redis: MagicMock,
 ) -> Generator[TestClient, None, None]:
-    """Provide a FastAPI TestClient wired to mocked DB and MinIO dependencies."""
+    """Provide a FastAPI TestClient wired to mocked DB, MinIO, and Redis dependencies."""
 
     def _override_get_db() -> Generator[Session, None, None]:
         yield db_session
@@ -83,8 +97,12 @@ def client(
     def _override_get_storage_client() -> MagicMock:
         return mock_minio
 
+    def _override_get_queue_redis_client() -> MagicMock:
+        return mock_redis
+
     app.dependency_overrides[get_db] = _override_get_db
     app.dependency_overrides[get_storage_client] = _override_get_storage_client
+    app.dependency_overrides[get_queue_redis_client] = _override_get_queue_redis_client
     with TestClient(app) as test_client:
         yield test_client
     app.dependency_overrides.clear()
